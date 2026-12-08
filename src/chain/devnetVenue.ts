@@ -7,6 +7,7 @@ import type { PmAmmClient } from "@pm-amm/sdk";
 import type { Venue, Balances } from "../venue";
 import { CoverMarket, Asset, Dir, encodeName } from "../core/cover";
 import { toCoverMarket, RawMarket } from "./mapMarket";
+import { airdropFeeSol, MIN_SOL } from "./feeSol";
 import { DEVNET, createBurnerClient, ensureFunded, getBalances, loadOrCreateBurner, exportBurner } from "./burner";
 
 export const STORAGE_KEY = "liqcover-burner";
@@ -30,8 +31,32 @@ export class DevnetVenue implements Venue {
   /** Ask the pm-AMM faucet for mUSDC + fee SOL if low. Returns a readable note. */
   async fund(): Promise<string | null> {
     const { fund } = await ensureFunded(this.connection, this.owner);
-    if (!fund) return null;
-    return fund.funded ? `Faucet sent ${fund.usdc} mUSDC${fund.sol ? ` + ${fund.sol} SOL` : ""}` : `Faucet: ${fund.reason}`;
+    const notes: string[] = [];
+    if (fund) notes.push(fund.funded ? `Faucet sent ${fund.usdc} mUSDC${fund.sol ? ` + ${fund.sol} SOL` : ""}` : `Faucet: ${fund.reason}`);
+    try {
+      const gas = await this.ensureFeeSol();
+      if (gas) notes.push(gas);
+    } catch (e) {
+      notes.push((e as Error).message);
+    }
+    return notes.length ? notes.join(" · ") : null;
+  }
+
+  /**
+   * Make sure the burner has SOL for fees and token-account rent: the pm-AMM
+   * faucet runs first (in fund), then a public devnet airdrop.
+   */
+  async ensureFeeSol(): Promise<string | null> {
+    const b = await getBalances(this.connection, this.owner);
+    if (b.sol >= MIN_SOL) return null;
+    try {
+      await airdropFeeSol(this.connection, this.owner);
+      return "Devnet airdrop sent SOL for fees";
+    } catch {
+      throw new Error(
+        `This wallet has no devnet SOL for fees and the public airdrop is busy. Paste ${this.address} at faucet.solana.com (Devnet), then retry.`,
+      );
+    }
   }
 
   exportKey() {
@@ -68,11 +93,13 @@ export class DevnetVenue implements Venue {
     return out;
   }
 
-  buyCover(m: CoverMarket, usdcInRaw: number, minOutRaw: number) {
+  async buyCover(m: CoverMarket, usdcInRaw: number, minOutRaw: number) {
+    await this.ensureFeeSol();
     return this.client.send.swap(new PublicKey(m.key), "usdcToYes", Math.floor(usdcInRaw), Math.floor(minOutRaw));
   }
 
-  claim(m: CoverMarket) {
+  async claim(m: CoverMarket) {
+    await this.ensureFeeSol();
     return this.client.send.claimWinnings(new PublicKey(m.key));
   }
 

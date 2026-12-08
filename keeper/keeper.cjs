@@ -6,6 +6,7 @@
 //                         [--down 5,8,12,18] [--up 5,8,12] [--liquidity 100] [--dry-run]
 //   node keeper.cjs status                      list LiqCover markets created by this wallet
 //   node keeper.cjs resolve [--dry-run] [--loop]  settle ended markets from exchange candles
+//   node keeper.cjs fund <address> [sol]        send devnet SOL from the builder wallet (e.g. to the app's gas tank)
 //
 // Resolution rule (also in every market's name): YES if the asset's USD price
 // touched the barrier at any time between the market's start and end, judged on
@@ -15,7 +16,7 @@
 // CommonJS on purpose: @anchor-lang/core is CJS (see the pm-AMM hackathon kit).
 const fs = require("fs");
 const path = require("path");
-const { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } = require("@solana/web3.js");
+const { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL, SystemProgram, Transaction, sendAndConfirmTransaction } = require("@solana/web3.js");
 const { AnchorProvider, Wallet } = require("@anchor-lang/core");
 const { getAssociatedTokenAddressSync } = require("@solana/spl-token");
 const { PmAmmClient } = require("@pm-amm/sdk");
@@ -234,10 +235,22 @@ async function cmdResolve() {
   } while (args.loop);
 }
 
-const cmds = { wallet: cmdWallet, seed: cmdSeed, status: cmdStatus, resolve: cmdResolve };
+async function cmdFund() {
+  const to = new PublicKey(rest[0]);
+  const sol = Number(rest[1] || 1);
+  if (!(sol > 0 && sol <= 5)) throw new Error("amount must be between 0 and 5 devnet SOL");
+  const kp = loadWallet();
+  const { conn } = makeClient(kp);
+  const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: kp.publicKey, toPubkey: to, lamports: Math.round(sol * LAMPORTS_PER_SOL) }));
+  const sig = await sendAndConfirmTransaction(conn, tx, [kp], { commitment: "confirmed" });
+  console.log(`sent ${sol} devnet SOL to ${to.toBase58()}  tx ${sig}`);
+  console.log(`${to.toBase58()} now has ${(await conn.getBalance(to)) / LAMPORTS_PER_SOL} SOL`);
+}
+
+const cmds = { wallet: cmdWallet, seed: cmdSeed, status: cmdStatus, resolve: cmdResolve, fund: cmdFund };
 if (require.main === module) {
   if (!cmds[cmd]) {
-    console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 9).join("\n").replace(/^\/\/ ?/gm, ""));
+    console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 10).join("\n").replace(/^\/\/ ?/gm, ""));
     process.exit(cmd ? 1 : 0);
   }
   cmds[cmd]().catch((e) => {

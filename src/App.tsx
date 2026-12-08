@@ -202,6 +202,7 @@ export function App() {
         <div className="wallet">
           {venue?.kind === "devnet" ? "Burner wallet (devnet)" : "Demo wallet"}
           {balances && <b>{musdc(balances.usdc)}</b>}
+          {balances && venue?.kind === "devnet" && <span>{balances.sol.toFixed(3)} SOL</span>}
           {venue?.kind === "devnet" && venue.address && (
             <a href={venue.explorer(venue.address, false) ?? "#"} target="_blank" rel="noreferrer">{venue.address.slice(0, 4)}…{venue.address.slice(-4)}</a>
           )}
