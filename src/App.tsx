@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Venue, Balances } from "./venue";
+import type { Venue, Balances, Traction } from "./venue";
 import { DemoVenue } from "./sim/demoVenue";
 import { loadPrices, PriceData } from "./data/prices";
 import { realizedVol, touchProbability, historicalTouchRate } from "./core/barrier";
@@ -34,6 +34,7 @@ export function App() {
   const [toast, setToast] = useState<{ text: string; link?: string | null; bad?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const demoRef = useRef<DemoVenue | null>(null);
+  const [traction, setTraction] = useState<Traction | null>(null);
 
   // Position form
   const [side, setSide] = useState<Side>("long");
@@ -115,6 +116,13 @@ export function App() {
     const id = setInterval(() => document.visibilityState === "visible" && refresh(), venue?.kind === "devnet" ? 20_000 : 5_000);
     return () => clearInterval(id);
   }, [refresh, venue]);
+
+  // traction board: on-chain activity on all LiqCover markets (devnet)
+  useEffect(() => {
+    if (tab !== "markets" || !venue?.stats || !markets.length) return;
+    venue.stats(markets).then(setTraction).catch(() => setTraction(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, venue, markets.length]);
 
   // default entry = spot
   useEffect(() => {
@@ -325,6 +333,14 @@ export function App() {
 
       {tab === "markets" && (
         <section className="card">
+          {venue?.kind === "devnet" && traction && (
+            <div className="stats traction">
+              <div><span>Cover markets on devnet</span><b>{traction.markets}</b><small>all assets</small></div>
+              <div><span>Trades</span><b>{traction.trades}</b><small>on-chain, after creation</small></div>
+              <div><span>Position holders</span><b>{traction.holders}</b><small>YES/NO token accounts</small></div>
+              <div><span>Liquidity in pools</span><b>{musdc(traction.poolValue)}</b><small>pm-AMM pool value</small></div>
+            </div>
+          )}
           <h2>{asset} cover markets</h2>
           <p className="muted">Each market resolves YES if {asset}/USD touches the barrier at any time before it ends (1-minute highs and lows). Prices are live pm-AMM quotes; “fair” is the barrier-touch model at today’s realised vol.</p>
           <table>

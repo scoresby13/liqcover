@@ -4,7 +4,8 @@
 import { Connection, PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import type { PmAmmClient } from "@pm-amm/sdk";
-import type { Venue, Balances } from "../venue";
+import type { Venue, Balances, Traction } from "../venue";
+import { poolValue } from "@pm-amm/sdk/math";
 import { CoverMarket, Asset, Dir, encodeName } from "../core/cover";
 import { toCoverMarket, RawMarket } from "./mapMarket";
 import { airdropFeeSol, gasTank, MIN_SOL } from "./feeSol";

@@ -17,5 +17,14 @@ export interface Venue {
   buyCover(m: CoverMarket, usdcInRaw: number, minOutRaw: number): Promise<string>;
   claim(m: CoverMarket): Promise<string>;
   canCreate(b: Balances): boolean;
+  /** On-chain activity for the traction board (devnet only). */
+  stats?(markets: CoverMarket[]): Promise<Traction>;
   createMarket(asset: Asset, dir: Dir, barrier: number, endTs: number, initialPriceBps: number, depositUsdc: number): Promise<string>;
+}
+
+export interface Traction {
+  markets: number;
+  trades: number; // transactions on LiqCover markets after creation
+  holders: number; // token accounts holding YES or NO
+  poolValue: number; // mUSDC
 }
