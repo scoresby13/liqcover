@@ -6,7 +6,8 @@
 //                         [--down 5,8,12,18] [--up 5,8,12] [--liquidity 100] [--dry-run]
 //   node keeper.cjs status                      list LiqCover markets created by this wallet
 //   node keeper.cjs resolve [--dry-run] [--loop]  settle ended markets from exchange candles
-//   node keeper.cjs fund <address> [sol]        send devnet SOL from the builder wallet (e.g. to the app's gas tank)
+//   node keeper.cjs fund <address> [sol]        send devnet SOL from the builder wallet (e.g. to a burner)
+//   node keeper.cjs tank [--secret]             create/show ./tank-wallet.json for the Vercel gas tank (--secret prints its key for GAS_TANK_SECRET)
 //
 // Resolution rule (also in every market's name): YES if the asset's USD price
 // touched the barrier at any time between the market's start and end, judged on
@@ -247,10 +248,28 @@ async function cmdFund() {
   console.log(`${to.toBase58()} now has ${(await conn.getBalance(to)) / LAMPORTS_PER_SOL} SOL`);
 }
 
-const cmds = { wallet: cmdWallet, seed: cmdSeed, status: cmdStatus, resolve: cmdResolve, fund: cmdFund };
+async function cmdTank() {
+  const file = path.join(__dirname, "tank-wallet.json");
+  let kp;
+  if (fs.existsSync(file)) kp = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(file, "utf8"))));
+  else {
+    kp = Keypair.generate();
+    fs.writeFileSync(file, JSON.stringify(Array.from(kp.secretKey)));
+    console.log(`created ${file} (devnet only)`);
+  }
+  const conn = new Connection(RPC, "confirmed");
+  console.log(`gas tank ${kp.publicKey.toBase58()} · ${(await conn.getBalance(kp.publicKey)) / LAMPORTS_PER_SOL} SOL`);
+  console.log(`refill: node keeper.cjs fund ${kp.publicKey.toBase58()} 2`);
+  if (args.secret) {
+    const bs58 = require("bs58");
+    console.log(`GAS_TANK_SECRET=${(bs58.default || bs58).encode(kp.secretKey)}`);
+  }
+}
+
+const cmds = { wallet: cmdWallet, seed: cmdSeed, status: cmdStatus, resolve: cmdResolve, fund: cmdFund, tank: cmdTank };
 if (require.main === module) {
   if (!cmds[cmd]) {
-    console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 10).join("\n").replace(/^\/\/ ?/gm, ""));
+    console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 11).join("\n").replace(/^\/\/ ?/gm, ""));
     process.exit(cmd ? 1 : 0);
   }
   cmds[cmd]().catch((e) => {

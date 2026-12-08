@@ -7,7 +7,7 @@ import type { PmAmmClient } from "@pm-amm/sdk";
 import type { Venue, Balances } from "../venue";
 import { CoverMarket, Asset, Dir, encodeName } from "../core/cover";
 import { toCoverMarket, RawMarket } from "./mapMarket";
-import { airdropFeeSol, MIN_SOL } from "./feeSol";
+import { airdropFeeSol, gasTank, MIN_SOL } from "./feeSol";
 import { DEVNET, createBurnerClient, ensureFunded, getBalances, loadOrCreateBurner, exportBurner } from "./burner";
 
 export const STORAGE_KEY = "liqcover-burner";
@@ -44,11 +44,17 @@ export class DevnetVenue implements Venue {
 
   /**
    * Make sure the burner has SOL for fees and token-account rent: the pm-AMM
-   * faucet runs first (in fund), then a public devnet airdrop.
+   * faucet runs first (in fund), then the site's gas tank, then a public airdrop.
    */
   async ensureFeeSol(): Promise<string | null> {
     const b = await getBalances(this.connection, this.owner);
     if (b.sol >= MIN_SOL) return null;
+    try {
+      await gasTank(this.owner);
+      return "Sent devnet SOL for fees";
+    } catch {
+      /* no gas tank on this host: try the public airdrop */
+    }
     try {
       await airdropFeeSol(this.connection, this.owner);
       return "Devnet airdrop sent SOL for fees";

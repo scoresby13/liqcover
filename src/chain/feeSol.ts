@@ -1,4 +1,27 @@
 /**
+ * Ask the site's own gas-tank function (api/gas.js, deployed on Vercel) to
+ * send fee SOL. On hosts without it (GitHub Pages) this fails fast and the
+ * caller falls back to a public airdrop.
+ */
+export async function gasTank(owner: PublicKey): Promise<string> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 20_000);
+  try {
+    const r = await fetch(new URL("api/gas", location.href).toString(), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ wallet: owner.toBase58() }),
+      signal: ctl.signal,
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok || !body.ok) throw new Error(body.error ?? `gas ${r.status}`);
+    return body.signature ?? "already funded";
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+/**
  * Fee SOL for burner wallets. The pm-AMM faucet sends mUSDC, but its SOL drip
  * can run dry, and a wallet with 0 SOL cannot send anything ("This account may
  * not be used to pay transaction fees"). We try a public devnet airdrop; if

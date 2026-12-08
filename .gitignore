@@ -2,3 +2,4 @@ node_modules/
 keeper/node_modules/
 keeper/builder-wallet.json
 *.local
+keeper/tank-wallet.json
