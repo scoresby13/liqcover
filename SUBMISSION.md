@@ -5,24 +5,22 @@
 | | |
 |---|---|
 | Hackathon | Perps and Prediction Markets, Solana Foundation, https://hackathons.solana.com/hackathons/perps-and-prediction-markets |
-| Deadline | **Tue 8 Dec 2026, 4:00 PM ET** = 21:00 UTC = **Wed 9 Dec, 05:00 Shanghai time** |
-| Aim to submit by | **Tue 8 Dec, 22:00 Shanghai** (same evening as the Reddit Teeter entry) |
+| Deadline | **Tue 8 Dec 2026, 4:00 PM ET** = 21:00 UTC |
 | Prizes | $50,000 main track, 6 places ($9,900 / 9,000 / 8,500 / 8,000 / 7,500 / 7,100) + PREDICT “Spark” bounty ($1,000, best pm-AMM use, framed as an investment) |
 | Judging | Through 15 Dec. Main panel includes Phoenix, World, Solflare. “Could this be a real product people use?”: real need, working demo, why Solana, execution |
 | Rules we know | Individuals or teams, one entry per team, built during the hackathon (1 to 8 Dec) |
-| Not confirmed | Country/KYC rules and the exact form fields. I could not open the hackathon page from here; check it when you register. |
 | pm-AMM bounty asks for | A working app anyone can open on devnet (burner wallets ideal) + the repo. Video is a bonus. |
 
 ## What you need to do (in order)
 
-1. **Register** on hackathons.solana.com (button on the hackathon page). Read the rules for country / KYC limits; tell Claude if anything blocks you.
+1. **Register** on hackathons.solana.com (button on the hackathon page). Read the rules.
 2. **Put the code on GitHub** as a public repo named `liqcover`: unzip `solana-perps-liqcover.zip`, then in that folder
    `git init && git add . && git commit -m "LiqCover" && git branch -M main`, create an empty public repo on github.com, and `git remote add origin https://github.com/<you>/liqcover.git && git push -u origin main`.
-   (Or ask Claude to do it once GitHub is connected.)
+   
 3. **Deploy the site** (pick one):
    - Vercel: “Add New → Project → Import” the GitHub repo. It detects Vite; keep the defaults. You get `https://liqcover-<x>.vercel.app`.
    - No build at all: drag the `dist/` folder onto https://app.netlify.com/drop.
-4. **Create the live devnet cover markets** (needs your VPN, because Solana devnet and the faucet are blocked in mainland China). In the `keeper/` folder:
+4. **Create the live devnet cover markets**. In the `keeper/` folder:
    ```
    npm install
    node keeper.cjs wallet
@@ -77,7 +75,7 @@ On-chain oracle resolution, one-click “open perp + buy cover” on Drift / Jup
 - Repo: <your GitHub URL>
 - Video: <YouTube/Loom link, if you record one>
 
-**Team:** solo (your name / handle).
+**Team:** solo.
 
 ## Video script (2 to 3 minutes)
 
@@ -92,9 +90,9 @@ On-chain oracle resolution, one-click “open perp + buy cover” on Drift / Jup
 
 - `solana-perps-liqcover.zip`: everything below, without node_modules (includes a prebuilt `dist/`)
 - `README.md`: how it works and how to run it
-- `docs/screenshot-*.png`: screenshots from Demo mode (simulated prices, because this build machine has no market data access). Retake them from the live devnet site if you can.
+- `docs/screenshot-*.png`: screenshots from Demo mode (simulated prices, generated offline). Retake them from the live devnet site if you can.
 
 ## What was and was not tested
 
 - Tested here: all maths, sizing, naming, the demo venue end-to-end (buy, resolve, claim), the production build, the app in headless Chrome, the resolver logic against mocked exchange data.
-- **Not tested here**: anything that touches Solana devnet, the faucet or live price APIs. This build machine cannot reach them. Steps 4 and 5 above are the first real devnet run; if anything errors, paste the message to Claude.
+- **Not tested here**: anything that touches Solana devnet, the faucet or live price APIs. Steps 4 and 5 above are the first real devnet run.
