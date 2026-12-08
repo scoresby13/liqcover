@@ -51,22 +51,23 @@ export function App() {
   const sigma = useMemo(() => (pd ? realizedVol(pd.candles) : NaN), [pd]);
   const now = Math.floor(Date.now() / 1000);
 
-  // 1) prices for all assets (needed to seed the demo venue)
+  // 1) prices: each asset shows as soon as it loads, so one slow source can't block the page
   useEffect(() => {
-    Promise.all(ASSETS.map((a) => loadPrices(a))).then((all) => {
-      const map: Partial<Record<Asset, PriceData>> = {};
-      all.forEach((p) => (map[p.asset] = p));
-      setPrices(map);
-      setStatus("");
-    });
+    let left = ASSETS.length;
+    ASSETS.forEach((a) =>
+      loadPrices(a).then((p) => {
+        setPrices((prev) => ({ ...prev, [a]: p }));
+        if (--left === 0) setStatus((st) => (st === "Loading prices…" ? "" : st));
+      }),
+    );
   }, []);
 
   // 2) venue for the selected mode
   useEffect(() => {
-    if (!Object.keys(prices).length) return;
     let cancelled = false;
     (async () => {
       if (mode === "demo") {
+        if (ASSETS.some((a) => !prices[a])) return; // the demo seeds markets from all three prices
         if (!demoRef.current) {
           demoRef.current = new DemoVenue(
             ASSETS.map((a) => ({ asset: a, spot: prices[a]!.spot, sigma: realizedVol(prices[a]!.candles) })),
@@ -93,7 +94,8 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [mode, prices]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, mode === "demo" ? Object.keys(prices).length : 0]);
 
   const refresh = useCallback(async () => {
     if (!venue) return;

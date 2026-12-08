@@ -17,7 +17,7 @@ export interface PriceData {
 
 const CG_ID: Record<Asset, string> = { SOL: "solana", BTC: "bitcoin", ETH: "ethereum" };
 
-async function getJson(url: string, ms = 8000): Promise<unknown> {
+async function getJson(url: string, ms = 6000): Promise<unknown> {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
